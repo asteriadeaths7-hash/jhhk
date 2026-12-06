@@ -18,6 +18,7 @@ jobs:
           for z in *.zip; do
             [ -f "$z" ] && unzip -q -o "$z"
           done
+          echo "--- Dosyalar Kontrol Ediliyor ---"
           ls -la
 
       - uses: actions/setup-java@v4
@@ -25,25 +26,23 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
       - name: Gradle ile Derle
         run: |
-          # gradlew dosyasını tüm klasörlerde ara
-          GRADLEW_PATH=$(find . -name "gradlew" -type f | head -n 1)
-          
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "HATA: gradlew dosyası bulunamadı! ZIP dosyasının içinde olduğundan emin olun."
-            exit 1
+          # Eğer gradlew varsa onu kullan, yoksa sistemin kendi gradle'ını kullan
+          if [ -f "gradlew" ]; then
+            echo "gradlew bulundu, onunla derleniyor..."
+            chmod +x gradlew
+            ./gradlew build --no-daemon
+          else
+            echo "gradlew bulunamadı, sistem gradle'ı ile derleniyor..."
+            gradle build --no-daemon
           fi
-          
-          # gradlew'in bulunduğu klasöre git
-          cd $(dirname "$GRADLEW_PATH")
-          chmod +x gradlew
-          ./gradlew build --no-daemon
-          
-          # Oluşan .jar dosyasını ana dizine kopyala (indirebilmek için)
-          find . -name "*.jar" -path "*/libs/*" -exec cp {} /home/runner/work/*/*/ \;
 
       - uses: actions/upload-artifact@v4
         with:
           name: uzak-harita-mod
-          path: "*.jar"
+          path: build/libs/*.jar
